@@ -48,11 +48,11 @@ jobs:
       - name: Compile & Google Java Style Check
         # Note: pom.xml defaults to failsOnError=false; override here to enforce strict Google Style in CI.
         # If a repo still has legacy Checkstyle warnings, temporarily set -Dcheckstyle.failsOnError=false.
-        run: ./mvnw -B test-compile checkstyle:check -Dcheckstyle.failsOnError=true -Dcheckstyle.violationSeverity=error
+        run: mvn -B test-compile checkstyle:check -Dcheckstyle.failsOnError=true -Dcheckstyle.violationSeverity=error
 
       - name: Run Unit Tests & Enforce JaCoCo >= 90% Gate
         # Executes test, jacoco:report, and jacoco:check (minimum 0.90 instruction coverage from pom.xml)
-        run: ./mvnw -B verify -Dcheckstyle.skip=true
+        run: mvn -B verify -Dcheckstyle.skip=true
 
       - name: Publish JaCoCo Coverage Summary
         if: always()
