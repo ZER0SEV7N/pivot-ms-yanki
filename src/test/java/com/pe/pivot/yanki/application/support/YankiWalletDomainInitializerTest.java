@@ -27,12 +27,12 @@ class YankiWalletDomainInitializerTest {
   }
 
   @Test
-  @DisplayName("Should be initialize a wallet with trimmed fields and defaults (happy path)")
+  @DisplayName("Should initialize a wallet with trimmed fields and defaults (happy path)")
   void shouldBeInitializeWalletWithDefaults() {
     // Arrange
     YankiWallet wallet = YankiWallet.builder()
             .documentType(YankiDocumentType.DNI)
-            .documentNumber("12345678")
+            .documentNumber("  12345678  ")
             .phoneNumber("  999111222  ")
             .email("  JOHN@MAIL.COM  ")
             .imei("  IMEI-1  ")
@@ -42,6 +42,7 @@ class YankiWalletDomainInitializerTest {
     initializer.initialize(wallet);
 
     // Assert
+    assertEquals("12345678", wallet.getDocumentNumber());
     assertEquals("999111222", wallet.getPhoneNumber());
     assertEquals("john@mail.com", wallet.getEmail());
     assertEquals("IMEI-1", wallet.getImei());
@@ -52,12 +53,12 @@ class YankiWalletDomainInitializerTest {
   }
 
   @Test
-  @DisplayName("Should be keep an explicitly provided initial balance")
+  @DisplayName("Should keep an explicitly provided initial balance and normalize passport")
   void shouldBeKeepProvidedBalance() {
     // Arrange
     YankiWallet wallet = YankiWallet.builder()
             .documentType(YankiDocumentType.PASSPORT)
-            .documentNumber("AB123456")
+            .documentNumber(" ab123456 ")
             .phoneNumber("999111222")
             .email("john@mail.com")
             .imei("IMEI-1")
@@ -68,12 +69,33 @@ class YankiWalletDomainInitializerTest {
     initializer.initialize(wallet);
 
     // Assert
+    assertEquals("AB123456", wallet.getDocumentNumber());
     assertEquals(new BigDecimal("150.00"), wallet.getBalance());
     assertTrue(wallet.isActive());
   }
 
   @Test
-  @DisplayName("Should be reject a DNI that does not contain exactly eight digits")
+  @DisplayName("Should accept a valid 9-digit CE document")
+  void shouldAcceptValidCeDocument() {
+    // Arrange
+    YankiWallet wallet = YankiWallet.builder()
+            .documentType(YankiDocumentType.CE)
+            .documentNumber("123456789")
+            .phoneNumber("999111222")
+            .email("john@mail.com")
+            .imei("IMEI-1")
+            .build();
+
+    // Act
+    initializer.initialize(wallet);
+
+    // Assert
+    assertEquals("123456789", wallet.getDocumentNumber());
+    assertTrue(wallet.isActive());
+  }
+
+  @Test
+  @DisplayName("Should reject a DNI that does not contain exactly eight digits")
   void shouldBeRejectInvalidDni() {
     // Arrange
     YankiWallet wallet = YankiWallet.builder()
@@ -87,16 +109,17 @@ class YankiWalletDomainInitializerTest {
     // Act & Assert
     BusinessRuleException error = assertThrows(
             BusinessRuleException.class, () -> initializer.initialize(wallet));
-    assertEquals("DNI must contain exactly 8 numeric digits.", error.getMessage());
+    assertEquals(
+            "Invalid DNI format: DNI must contain exactly 8 numeric digits.", error.getMessage());
   }
 
   @Test
-  @DisplayName("Should be reject a CEX document with an invalid format")
-  void shouldBeRejectInvalidCexDocument() {
+  @DisplayName("Should reject a CE document that does not contain exactly nine digits")
+  void shouldBeRejectInvalidCeDocument() {
     // Arrange
     YankiWallet wallet = YankiWallet.builder()
             .documentType(YankiDocumentType.CE)
-            .documentNumber("A1")
+            .documentNumber("A12345678")
             .phoneNumber("999111222")
             .email("john@mail.com")
             .imei("IMEI-1")
@@ -105,16 +128,38 @@ class YankiWalletDomainInitializerTest {
     // Act & Assert
     BusinessRuleException error = assertThrows(
             BusinessRuleException.class, () -> initializer.initialize(wallet));
-    assertTrue(error.getMessage().contains("6 to 12 alphanumeric characters"));
+    assertEquals(
+            "Invalid CE format: Carnet Extranjeria must contain exactly 9 numeric digits.",
+            error.getMessage());
   }
 
   @Test
-  @DisplayName("Should be reject a PASSPORT document with an invalid format")
+  @DisplayName("Should reject a PASSPORT document with an invalid format")
   void shouldBeRejectInvalidPassportDocument() {
     // Arrange
     YankiWallet wallet = YankiWallet.builder()
             .documentType(YankiDocumentType.PASSPORT)
             .documentNumber("ABC")
+            .phoneNumber("999111222")
+            .email("john@mail.com")
+            .imei("IMEI-1")
+            .build();
+
+    // Act & Assert
+    BusinessRuleException error = assertThrows(
+            BusinessRuleException.class, () -> initializer.initialize(wallet));
+    assertEquals(
+            "Invalid PASSPORT format: Passport must contain 6 to 12 alphanumeric characters.",
+            error.getMessage());
+  }
+
+  @Test
+  @DisplayName("Should reject a null document number")
+  void shouldRejectNullDocumentNumber() {
+    // Arrange
+    YankiWallet wallet = YankiWallet.builder()
+            .documentType(YankiDocumentType.DNI)
+            .documentNumber(null)
             .phoneNumber("999111222")
             .email("john@mail.com")
             .imei("IMEI-1")

@@ -13,6 +13,7 @@ import io.reactivex.rxjava3.core.Single;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
@@ -101,7 +102,7 @@ class GlobalExceptionHandlerTest {
 
   @Test
   @DisplayName("Should be return 400 with joined messages when validation fails")
-  void shouldBeReturnBadRequestForValidationErrors() {
+  void shouldBeReturnBadRequestForValidationErrors() throws NoSuchMethodException {
     // Arrange
     BeanPropertyBindingResult bindingResult =
             new BeanPropertyBindingResult(new Object(), "yankiWalletRequest");
@@ -109,7 +110,12 @@ class GlobalExceptionHandlerTest {
             new ObjectError("yankiWalletRequest", "phoneNumber is required"));
     bindingResult.addError(
             new ObjectError("yankiWalletRequest", "email must have a valid format"));
-    WebExchangeBindException exception = new WebExchangeBindException(null, bindingResult);
+    MethodParameter methodParameter = new MethodParameter(
+            GlobalExceptionHandler.class.getDeclaredMethod("handleValidationErrors",
+                    WebExchangeBindException.class, ServerWebExchange.class),
+            0);
+    WebExchangeBindException exception =
+            new WebExchangeBindException(methodParameter, bindingResult);
 
     // Act
     Single<ResponseEntity<ErrorResponse>> result =
