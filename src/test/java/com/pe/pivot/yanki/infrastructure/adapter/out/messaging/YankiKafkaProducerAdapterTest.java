@@ -35,6 +35,7 @@ class YankiKafkaProducerAdapterTest {
   private YankiPayment payment;
 
   @BeforeEach
+  @SuppressWarnings("unchecked")
   void setUp() {
     kafkaTemplate = mock(KafkaTemplate.class);
     adapter = new YankiKafkaProducerAdapter(kafkaTemplate);

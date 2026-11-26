@@ -37,6 +37,7 @@ class CachedYankiWalletRepositoryAdapterTest {
   private YankiWallet wallet;
 
   @BeforeEach
+  @SuppressWarnings("unchecked")
   void setUp() {
     delegate = mock(YankiWalletRepositoryPort.class);
     redisTemplate = mock(ReactiveRedisTemplate.class);

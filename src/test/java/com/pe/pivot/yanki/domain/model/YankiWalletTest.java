@@ -60,7 +60,7 @@ class YankiWalletTest {
 
     // Act
     wallet.setId("wallet-2");
-    wallet.setDocumentType(YankiDocumentType.CEX);
+    wallet.setDocumentType(YankiDocumentType.CE);
     wallet.setDocumentNumber("AB1234");
     wallet.setPhoneNumber("999333444");
     wallet.setImei("IMEI-2");
@@ -73,7 +73,7 @@ class YankiWalletTest {
 
     // Assert
     assertEquals("wallet-2", wallet.getId());
-    assertEquals(YankiDocumentType.CEX, wallet.getDocumentType());
+    assertEquals(YankiDocumentType.CE, wallet.getDocumentType());
     assertEquals("AB1234", wallet.getDocumentNumber());
     assertEquals("999333444", wallet.getPhoneNumber());
     assertEquals("IMEI-2", wallet.getImei());
@@ -123,10 +123,11 @@ class YankiWalletTest {
     YankiWallet wallet = YankiWallet.builder()
             .balance(new BigDecimal("10.00"))
             .build();
+    BigDecimal amountToDebit = new BigDecimal("20.00");
 
     // Act & Assert
     BusinessRuleException error = assertThrows(
-            BusinessRuleException.class, () -> wallet.debit(new BigDecimal("20.00")));
+            BusinessRuleException.class, () -> wallet.debit(amountToDebit));
     assertTrue(error.getMessage().contains("Insufficient Yanki wallet balance"));
     assertEquals(new BigDecimal("10.00"), wallet.getBalance());
   }

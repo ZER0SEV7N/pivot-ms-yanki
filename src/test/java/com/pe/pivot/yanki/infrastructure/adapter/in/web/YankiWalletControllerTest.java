@@ -192,7 +192,7 @@ class YankiWalletControllerTest {
     // Assert
     observer.assertComplete();
     observer.assertValue(response ->
-            new BigDecimal("25.00").equals(response.balance()));
+            new BigDecimal("25.00").compareTo(response.balance()) == 0);
   }
 
   @Test

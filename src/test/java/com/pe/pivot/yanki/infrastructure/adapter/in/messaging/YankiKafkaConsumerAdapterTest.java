@@ -1,6 +1,7 @@
 package com.pe.pivot.yanki.infrastructure.adapter.in.messaging;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -59,7 +60,7 @@ class YankiKafkaConsumerAdapterTest {
     assertEquals("TX-1", command.transactionId());
     assertEquals("COMPLETED", command.status());
     assertEquals(event.processedAt(), command.processedAt());
-    assertEquals(true, command.isCompleted());
+    assertTrue(command.isCompleted());
   }
 
   @Test

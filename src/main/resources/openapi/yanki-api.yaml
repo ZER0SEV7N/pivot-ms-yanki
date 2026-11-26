@@ -3,7 +3,7 @@ info:
   title: Pivot Banking System - Yanki Mobile Wallet API
   description: |
     Event-Driven Reactive Mobile Wallet Microservice (`pivot-ms-yanki`).
-    - Allows registration without being a bank customer (`DNI`, `CEX`, `PASSPORT`, `phoneNumber`, `imei`, `email`).
+    - Allows registration without being a bank customer (`DNI`, `CE`, `PASSPORT`, `phoneNumber`, `imei`, `email`).
     - Supports optional linking to a bank Debit Card (charges/credits only its primary account via Kafka).
     - Zero outbound REST calls to other microservices; communicates strictly via Apache Kafka and caches wallet lookups in Redis.
   version: 1.0.0
@@ -290,7 +290,7 @@ components:
       type: string
       enum:
         - DNI
-        - CEX
+        - CE
         - PASSPORT
 
     YankiWalletStatus:

@@ -20,7 +20,7 @@ class YankiEnumsTest {
     // Assert
     assertEquals(3, values.length);
     assertEquals(YankiDocumentType.DNI, values[0]);
-    assertEquals(YankiDocumentType.CEX, values[1]);
+    assertEquals(YankiDocumentType.CE, values[1]);
     assertEquals(YankiDocumentType.PASSPORT, values[2]);
     assertEquals("DNI", YankiDocumentType.valueOf("DNI").name());
   }

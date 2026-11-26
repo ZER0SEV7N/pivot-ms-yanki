@@ -95,7 +95,7 @@ class YankiWalletDomainInitializerTest {
   void shouldBeRejectInvalidCexDocument() {
     // Arrange
     YankiWallet wallet = YankiWallet.builder()
-            .documentType(YankiDocumentType.CEX)
+            .documentType(YankiDocumentType.CE)
             .documentNumber("A1")
             .phoneNumber("999111222")
             .email("john@mail.com")

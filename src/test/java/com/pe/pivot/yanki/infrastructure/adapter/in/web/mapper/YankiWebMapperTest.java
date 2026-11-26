@@ -106,7 +106,7 @@ class YankiWebMapperTest {
     // Arrange
     YankiWallet wallet = YankiWallet.builder()
             .id("wallet-1")
-            .documentType(YankiDocumentType.CEX)
+            .documentType(YankiDocumentType.CE)
             .documentNumber("AB1234")
             .phoneNumber("999111222")
             .imei("IMEI-1")
@@ -123,7 +123,7 @@ class YankiWebMapperTest {
 
     // Assert
     assertEquals("wallet-1", response.id());
-    assertEquals(YankiDocumentType.CEX, response.documentType());
+    assertEquals(YankiDocumentType.CE, response.documentType());
     assertEquals("AB1234", response.documentNumber());
     assertEquals("999111222", response.phoneNumber());
     assertEquals("IMEI-1", response.imei());
