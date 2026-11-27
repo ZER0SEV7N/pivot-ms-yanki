@@ -1,0 +1,651 @@
+{
+  "info": {
+    "_postman_id": "f6a7b8c9-d0e1-4f2a-9b3c-4d5e6f7a8b9c",
+    "name": "Pivot Banking - ms-yanki (Phase III)",
+    "description": "Postman Collection for pivot-ms-yanki (Phase III): wallet registration (DNI/CE/PASSPORT), Redis Cache-Aside lookups, debit-card linking, top-up, wallet-to-wallet payments, and the Kafka saga for card-linked payments (202 Accepted + yanki.payment.requested / yanki.payment.result). Card-linked scenarios require an ACTIVE debitCardId created in ms-account and a running Kafka + ms-account. Zero outbound REST calls.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Create Sender Wallet (DNI - 201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"documentType\": \"DNI\",\n  \"documentNumber\": \"71234567\",\n  \"phoneNumber\": \"{{senderPhone}}\",\n  \"imei\": \"356938035643801\",\n  \"email\": \"sender@yanki.pe\",\n  \"initialBalance\": 200\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 201 Created\", function () { pm.response.to.have.status(201); });",
+              "var jsonData = pm.response.json();",
+              "if (jsonData.id) { pm.collectionVariables.set(\"senderWalletId\", jsonData.id); }",
+              "pm.test(\"Sender wallet starts ACTIVE\", function () { pm.expect(jsonData.status).to.eql(\"ACTIVE\"); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Create Receiver Wallet (PASSPORT - 201 Created)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"documentType\": \"PASSPORT\",\n  \"documentNumber\": \"P1234567\",\n  \"phoneNumber\": \"{{receiverPhone}}\",\n  \"imei\": \"356938035643802\",\n  \"email\": \"receiver@yanki.pe\",\n  \"initialBalance\": 0\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 201 Created\", function () { pm.response.to.have.status(201); });",
+              "var jsonData = pm.response.json();",
+              "if (jsonData.id) { pm.collectionVariables.set(\"receiverWalletId\", jsonData.id); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Get Wallet by Phone (200 OK - Redis Cache-Aside)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets/{{senderPhone}}",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets",
+            "{{senderPhone}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "4. Get All Wallets (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets"
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Update Receiver Wallet (PUT /yanki/wallets/{phone})",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets/{{receiverPhone}}",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets",
+            "{{receiverPhone}}"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"receiver.updated@yanki.pe\",\n  \"imei\": \"356938035643803\",\n  \"status\": \"ACTIVE\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Top Up Receiver Wallet (PATCH /yanki/wallets/{phone}/top-up - 200 OK)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets/{{receiverPhone}}/top-up",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets",
+            "{{receiverPhone}}",
+            "top-up"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"amount\": 50\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Send Wallet-to-Wallet Payment (202 Accepted - COMPLETED immediately)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/payments",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "payments"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"senderPhoneNumber\": \"{{senderPhone}}\",\n  \"receiverPhoneNumber\": \"{{receiverPhone}}\",\n  \"currency\": \"PEN\",\n  \"amount\": 25,\n  \"description\": \"Wallet-to-wallet lunch payment\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 202 Accepted\", function () { pm.response.to.have.status(202); });",
+              "var jsonData = pm.response.json();",
+              "if (jsonData.transactionId) { pm.collectionVariables.set(\"yankiTransactionId\", jsonData.transactionId); }",
+              "pm.test(\"Wallet-to-wallet payment is COMPLETED instantly\", function () {",
+              "    pm.expect(jsonData.status).to.eql(\"COMPLETED\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Get Payment by Transaction ID (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/payments/{{yankiTransactionId}}",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "payments",
+            "{{yankiTransactionId}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "9. Get Payments by Phone Number (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/payments/phone/{{senderPhone}}",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "payments",
+            "phone",
+            "{{senderPhone}}"
+          ]
+        }
+      }
+    },
+    {
+      "name": "10. [Error 409] Register Duplicate Phone Number",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"documentType\": \"CE\",\n  \"documentNumber\": \"123456789\",\n  \"phoneNumber\": \"{{senderPhone}}\",\n  \"imei\": \"356938035643804\",\n  \"email\": \"duplicate@yanki.pe\",\n  \"initialBalance\": 0\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 409 Conflict - Duplicate Wallet\", function () { pm.response.to.have.status(409); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. [Error 400] Payment with Insufficient Wallet Balance",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/payments",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "payments"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"senderPhoneNumber\": \"{{senderPhone}}\",\n  \"receiverPhoneNumber\": \"{{receiverPhone}}\",\n  \"currency\": \"PEN\",\n  \"amount\": 999999,\n  \"description\": \"Insufficient balance\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400 Bad Request - Insufficient Wallet Balance\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. [Error 400] Payment to the Same Phone Number",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/payments",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "payments"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"senderPhoneNumber\": \"{{senderPhone}}\",\n  \"receiverPhoneNumber\": \"{{senderPhone}}\",\n  \"currency\": \"PEN\",\n  \"amount\": 10,\n  \"description\": \"Self payment\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 400 Bad Request - Sender equals receiver\", function () { pm.response.to.have.status(400); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. [Error 404] Get Unknown Wallet",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets/+51999999999",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets",
+            "+51999999999"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 404 Not Found\", function () { pm.response.to.have.status(404); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. Link Debit Card to Sender Wallet (optional - needs debitCardId from ms-account)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets/{{senderPhone}}/link-card",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets",
+            "{{senderPhone}}",
+            "link-card"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"debitCardId\": \"{{debitCardId}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "var cardId = pm.collectionVariables.get(\"debitCardId\");",
+              "pm.test(\"Card linked or validation error if debitCardId is empty\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf(cardId ? [200] : [400, 404]);",
+              "});",
+              "if (pm.response.code === 200) { pm.collectionVariables.set(\"debitCardLinked\", \"true\"); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. Send Card-Linked Payment (202 Accepted - Kafka saga)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/payments",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "payments"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"senderPhoneNumber\": \"{{senderPhone}}\",\n  \"receiverPhoneNumber\": \"{{receiverPhone}}\",\n  \"currency\": \"PEN\",\n  \"amount\": 10,\n  \"description\": \"Card-linked Yanki payment (Kafka saga)\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 202 Accepted\", function () { pm.response.to.have.status(202); });",
+              "var jsonData = pm.response.json();",
+              "if (jsonData.transactionId) { pm.collectionVariables.set(\"yankiSagaTransactionId\", jsonData.transactionId); }",
+              "pm.test(\"Payment is PENDING (saga) or COMPLETED if both wallets are still unlinked\", function () {",
+              "    pm.expect([\"PENDING\", \"COMPLETED\"]).to.include(jsonData.status);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. Poll Card-Linked Payment Status (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/payments/{{yankiSagaTransactionId}}",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "payments",
+            "{{yankiSagaTransactionId}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Terminal or in-flight status\", function () {",
+              "    pm.expect([\"PENDING\", \"COMPLETED\", \"FAILED\"]).to.include(pm.response.json().status);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. Soft Delete Receiver Wallet (204 No Content)",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets/{{receiverPhone}}",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets",
+            "{{receiverPhone}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 204 No Content\", function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. Get Deleted Wallet (200 OK - soft delete keeps status CLOSED)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{urlMsYanki}}/yanki/wallets/{{receiverPhone}}",
+          "host": [
+            "{{urlMsYanki}}"
+          ],
+          "path": [
+            "yanki",
+            "wallets",
+            "{{receiverPhone}}"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200 OK\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Soft delete keeps the wallet with status CLOSED\", function () {",
+              "    pm.expect(pm.response.json().status).to.eql(\"CLOSED\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "urlMsYanki",
+      "value": "http://localhost:8086/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "senderPhone",
+      "value": "+51900111222",
+      "type": "string"
+    },
+    {
+      "key": "receiverPhone",
+      "value": "+51900333444",
+      "type": "string"
+    },
+    {
+      "key": "senderWalletId",
+      "value": "",
+      "type": "string",
+      "description": "Se completa en el request 1."
+    },
+    {
+      "key": "receiverWalletId",
+      "value": "",
+      "type": "string",
+      "description": "Se completa en el request 2."
+    },
+    {
+      "key": "debitCardId",
+      "value": "",
+      "type": "string",
+      "description": "Tarjeta ACTIVA de ms-account (request 14 de ms-account). Si está vacía, los requests 14-16 se saltan la parte de tarjeta."
+    },
+    {
+      "key": "debitCardLinked",
+      "value": "false",
+      "type": "string",
+      "description": "Se actualiza solo si el request 14 vincula la tarjeta."
+    },
+    {
+      "key": "yankiTransactionId",
+      "value": "",
+      "type": "string",
+      "description": "Se completa en el request 7."
+    },
+    {
+      "key": "yankiSagaTransactionId",
+      "value": "",
+      "type": "string",
+      "description": "Se completa en el request 15."
+    }
+  ]
+}
